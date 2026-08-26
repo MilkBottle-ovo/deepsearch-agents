@@ -17,7 +17,7 @@ if __name__ == '__main__':
     {
       'messages':{
         'role':'user',
-        'content':'查询苹果mac电脑自从2025年销售总额'
+        'content':'查询女同性恋性别取向是什么原因造成的'
       }
     }
   ):

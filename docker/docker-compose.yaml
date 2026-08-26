@@ -1,0 +1,41 @@
+# DeepSearch Agents 本地 MySQL 教学环境
+# 首次启动时，mysql/mysql.sql 会被官方镜像自动导入到 deepsearch_db。
+# 如果数据卷已存在，MySQL 不会重复执行初始化脚本，需要重建 volume 才会重新导入。
+
+name: deepsearch-agents
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: deepsearch-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD:-root}
+      MYSQL_ROOT_HOST: "%"
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-deepsearch_db}
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+08:00
+      - --sql-mode=TRADITIONAL
+    ports:
+      # .env 默认使用 3307，避免和本机已有 MySQL 3306 冲突
+      - "${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - deepsearch_mysql_data:/var/lib/mysql
+      # 容器首次创建数据目录时，MySQL 官方镜像会自动执行这个初始化脚本
+      - ./mysql/mysql.sql:/docker-entrypoint-initdb.d/01-init-pharma.sql:ro
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "mysqladmin ping -h 127.0.0.1 -uroot -p$${MYSQL_ROOT_PASSWORD} --silent",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+volumes:
+  deepsearch_mysql_data:
