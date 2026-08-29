@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import Optional
 
 
-def reslove_path(
+def resolve_path(
   file_name:str,
   session_dir:Optional[str] = None,
 ):
