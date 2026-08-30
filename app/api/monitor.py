@@ -27,7 +27,7 @@ class ToolMonitor:
     self.websocker_manger = manger
   
   #核心代码 
-  def emit(
+  def _emit(
     self,
     evnet_type:str,
     message:str,
@@ -75,7 +75,7 @@ class ToolMonitor:
       asyncio.run_coroutine_threadsafe(coroutine,websocker_loop)
 
   def report_tool(self,tool_name:str,args:Optional[dict[str,Any]]=None):
-    self.emit(
+    self._emit(
       "tool_start",
       f"开始执行工具{tool_name}",
       {"tool_name":tool_name,"args:":args})

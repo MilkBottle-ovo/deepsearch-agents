@@ -54,10 +54,18 @@ def resolve_path(
   if not session_dir:
     return str(path.resolve())
   
-  session_path = Path(session_dir).resolve()
+  #相对工作目录拼接成完整目录 这里我个人认为存在争议 注释代码为源码
+  # session_path = Path(session_dir).resolve()#/Users/milkbottle/Documents/GitHub/deepsearch-agents/test_session_001
+  project_root = Path(__file__).resolve().parents[2]
+  session_path = (
+    project_root
+    / "app"
+    / "output"
+    / f"session_{session_dir}"
+  ).resolve()
   session_name = session_path.name
   is_unix_abs = path_str.startswith('/')
-  
+  # print(session_path)
   
   #对于绝对路径(Mac/Linux/window) or windows'/'开头的相对路径
   if path.is_absolute() or (is_unix_abs and os.name == 'nt'):
@@ -72,12 +80,13 @@ def resolve_path(
         return _fix_nested_session_path(full_path, session_path, session_name)
     except Exception:
       pass
-
+  
     return str(full_path)
 
   #对于相对路径 
   parts = path.parts
-
+  # print(f'def resolve_path:\nsession_path:{session_path}\npath:{path}')
+  
   if session_name in parts:
       return str(session_path / path.name)
 
@@ -96,9 +105,9 @@ def _fix_nested_session_path(
   
   for index in range(len(parts) - 1):
     if parts[index] == session_name and parts[index + 1] == session_name:
-      return str(session_name / full_name.name)
+      return str(session_path / full_name.name)
     
   return str(full_name)
 
 if __name__ == "__main__":
-  print(reslove_path("updated/upload/123.pdf"))
+  print(resolve_path("updated/upload/123.pdf"))

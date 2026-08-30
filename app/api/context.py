@@ -24,7 +24,7 @@ def set_thread_context(thread_id:str)->Token[Optional[str]]:
 def get_thread_context()->Optional[str]:
   return _thread_id_ctx.get()
 
-def rese_session_context(
+def reset_session_context(
   session_token:Token[Optional[str]],
   thread_token:Optional[str],#可能为None 原因：用户提出的问题没必要存在thread
 ):

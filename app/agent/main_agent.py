@@ -29,13 +29,108 @@ main_agent = create_deep_agent(
     subagents=[database_query_agent, network_search_agent, knowledge_base_agent],
 )
 
-if __name__ == '__main__':
-  for chunk in main_agent.stream(
-    {
-      'messages':{
-        'role':'user',
-        'content':'查询女同性恋性别取向是什么原因造成的'
-      }
+
+#先是对文件目录处理 对会话id处理 对于用户问题处理
+async def run_deep_agent(task_query, session_id):
+  
+  project_path = Path(__file__).parents[1].resolve()
+  
+  session_dir = project_path / 'output' / f"session_{session_id}"
+  session_dir.mkdir(exist_ok=True,parents=True)
+  
+  sesson_dir_str = str(session_dir).replace('\\','/')
+  relative_session_dir_str = str(session_dir.relative_to(project_path)).replace('\\','/')
+  
+
+  updated_dir = project_path / 'updated' / f"session_{session_id}"
+  updated_info_prompt = ""
+  if updated_dir.exists():
+    files = [f.name for f in updated_dir.iterdir() if f.exists()]
+    if files:
+      for filename in files:
+        #复制原因: 前端展示文件目录 仅需展现 output/session_{session_id}/...
+        shutil.copy2(updated_dir / filename,session_dir / filename )
+    
+    updated_info_prompt=(
+      "\n    [已上传文件] 已加载到工作目录:\n"
+      + "\n".join([f"    - {f}" for f in files])
+      + "\n    请优先使用工具（read_file_content）读取并参考这些文件。"
+    )    
+  
+  session_dir_token = set_session_context(session_id)
+  session_id_token = set_thread_context(session_dir_token)
+  
+  monitor.report_session_dir(sesson_dir_str)
+  
+  path_instruction = f"""
+   【工作环境指令】
+    工作目录: {relative_session_dir_str}
+    {updated_info_prompt}
+
+    规则：
+    1. 新生成文件必须保存到工作目录：'{relative_session_dir_str}/filename'
+    2. 读取已上传的文件时，请直接将文件名（例如：'开篇.txt'）作为 filename 参数传入（read_file_content）读取工具，不要带上任何目录前缀。
+    3. 使用相对路径，禁止使用绝对路径
+    4. 若存在上传文件，请先分析内容
+  """
+  # print(path_instruction)
+  
+  config = {
+    'configurable':{
+      'thread_id':session_id
     }
-  ):
-    print(chunk)
+  }
+  
+  try:
+    async for chunk in main_agent.astream(
+      {'messages':[{
+        'role':'user',
+        'content': task_query + path_instruction
+      }]},
+      config=config
+    ):
+      for node_name,state in chunk.items():
+        if not state or 'messages' not in state:
+          continue
+        
+        messages = state['messages']
+        
+        if messages and isinstance(messages,list):
+          last_msg = messages[-1]
+          # print(last_msg)
+          if node_name == 'model':
+            if last_msg.tool_calls:
+              for tool_call in last_msg.tool_calls:
+                if tool_call['name'] == 'task':
+                  monitor.report_assistant(tool_call['args']['subagent_type'],{'description':tool_call['args']['description']})
+            elif last_msg.content:
+              print(f'模型运行最终结果:f{last_msg.content[:100]}')
+              monitor.report_task_result(last_msg.content)
+  except Exception as e:
+    monitor._emit("error", f"执行主智能体发生异常信息：{str(e)}")
+  finally:
+    reset_session_context(session_dir_token,session_id_token)
+    
+  
+# if __name__ == '__main__':
+  # for chunk in main_agent.stream(
+  #   {
+  #     'messages':{
+  #       'role':'user',
+  #       'content':'查询女同性恋性别取向是什么原因造成的'
+  #     }
+  #   }
+  # ):
+  #   print(chunk)
+  
+if __name__ == "__main__":
+    import asyncio
+
+    asyncio.run(
+        run_deep_agent(
+            "使用内部RAG数据全球电商行业 2024-2025 年的市场规模、主要国家排名和增长趋势是什么？，并生成Markdown文件",
+            "test_session_001"
+        )
+    )
+    # graph = main_agent.get_graph()
+    # print(graph.draw_ascii())
