@@ -1,3 +1,4 @@
+import asyncio
 import shutil
 from pathlib import Path
 
@@ -57,8 +58,8 @@ async def run_deep_agent(task_query, session_id):
       + "\n    请优先使用工具（read_file_content）读取并参考这些文件。"
     )    
   
-  session_dir_token = set_session_context(session_id)
-  session_id_token = set_thread_context(session_dir_token)
+  session_dir_token = set_session_context(sesson_dir_str)
+  session_id_token = set_thread_context(session_id)
   
   monitor.report_session_dir(sesson_dir_str)
   
@@ -106,6 +107,8 @@ async def run_deep_agent(task_query, session_id):
             elif last_msg.content:
               print(f'模型运行最终结果:f{last_msg.content[:100]}')
               monitor.report_task_result(last_msg.content)
+  except asyncio.CancelledError:
+    monitor.report_task_cancelled()
   except Exception as e:
     monitor._emit("error", f"执行主智能体发生异常信息：{str(e)}")
   finally:
@@ -124,7 +127,7 @@ async def run_deep_agent(task_query, session_id):
   #   print(chunk)
   
 if __name__ == "__main__":
-    import asyncio
+    
 
     asyncio.run(
         run_deep_agent(

@@ -54,15 +54,16 @@ def resolve_path(
   if not session_dir:
     return str(path.resolve())
   
+  #我是错的 老师是对的 这个session_dir 是一个绝对路径 直接 session_dir + file.name 就可以
   #相对工作目录拼接成完整目录 这里我个人认为存在争议 注释代码为源码
-  # session_path = Path(session_dir).resolve()#/Users/milkbottle/Documents/GitHub/deepsearch-agents/test_session_001
-  project_root = Path(__file__).resolve().parents[2]
-  session_path = (
-    project_root
-    / "app"
-    / "output"
-    / f"session_{session_dir}"
-  ).resolve()
+  session_path = Path(session_dir).resolve()#/Users/milkbottle/Documents/GitHub/deepsearch-agents/test_session_001
+  # project_root = Path(__file__).resolve().parents[2]
+  # session_path = (
+  #   project_root
+  #   / "app"
+  #   / "output"
+  #   / f"session_{session_dir}"
+  # ).resolve()
   session_name = session_path.name
   is_unix_abs = path_str.startswith('/')
   # print(session_path)

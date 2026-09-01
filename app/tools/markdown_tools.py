@@ -23,7 +23,6 @@ def generate_markdown(
     :param path: 可选保存路径；通常由运行时工作目录指令约束为相对路径
     :return: 文件生成结果说明
     """
-    print(f"[MarkdownTool] 输入保存路径: {path or '当前会话目录'}")
     monitor.report_tool(tool_name='generate_markdown',args={'content':content,'filename':filename,'path':path})
     if not filename.endswith('.md'):
         filename+='.md'
@@ -35,7 +34,6 @@ def generate_markdown(
         full_name = filename
     
     session_dir = get_session_context()
-    
     file_path_str = resolve_path(file_name=full_name,session_dir=session_dir)
     file_path = Path(file_path_str)
     # print(f'\n===这里是generate_markdown tool 内部==== \n full_name:{full_name} \n session_dir:{session_dir}\n file_path:{file_path}\n')

@@ -31,3 +31,7 @@ def reset_session_context(
   _session_dir_ctx.reset(session_token)
   if thread_token is not None:
     _thread_id_ctx.reset(thread_token)
+
+if __name__ == '__main__':
+  set_thread_context('0x1234')
+  print(type(get_thread_context()))

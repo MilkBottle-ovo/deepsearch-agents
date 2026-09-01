@@ -27,12 +27,10 @@ class ToolMonitor:
     self.websocker_manger = manger
   
   #核心代码 
-  def _emit(
-    self,
-    evnet_type:str,
-    message:str,
-    data:Optional[dict[str,Any]]=None):
-    
+  def _emit(self,
+            evnet_type:str,
+            message:str,
+            data:Optional[dict[str,Any]]=None):
     payload={
       'type':'monitor_event',
       'event_type':evnet_type,
@@ -45,7 +43,6 @@ class ToolMonitor:
       try:
         thread_id = get_thread_context()
         websocker_loop = self.websocker_manger.loop
-        
         self._send_to_websocker(payload,thread_id,websocker_loop)
       except Exception as e:
         print(f'[Montior] webscoker send filed:{e}')
@@ -59,7 +56,7 @@ class ToolMonitor:
     
     print(f'\n[Monitor:{evnet_type}]:{message} ')
       
-  def _send_to_websocker(self,payload,thread_id,websocker_loop):
+  def _send_to_websocker(self,payload:dict[str,Any],thread_id:str,websocker_loop:asyncio.AbstractEventLoop):
     #获取任务调度器
     try:
       current_loop = asyncio.get_running_loop()
@@ -99,6 +96,10 @@ class ToolMonitor:
   def report_session_dir(self, path: str) -> None:
       """报告当前任务工作目录"""
       self._emit("session_created", f"工作目录已创建: {path}", {"path": path})
+
+  def report_task_cancelled(self):
+    self._emit("task_cancelled", "任务已取消")
+  
     
 monitor = ToolMonitor()
     
@@ -112,15 +113,17 @@ class ConnectionManger:
     self.loop = loop
     monitor.set_websocket_manger(self)
   
-  async def connect(self,websocker:WebSocket,thread_id):
+  async def connect(self,websocker:WebSocket,thread_id:str):
     await websocker.accept()
     self.active_connection[thread_id] = websocker
     print(f"websocker conncet by f{thread_id}")
   
-  def disconnct(self,thread_id:str):
-    if thread_id in self.active_connection:
+  def disconnct(self,websocket:WebSocket,thread_id:str):
+    if self.active_connection.get(thread_id) is websocket:
       del self.active_connection[thread_id]
-    print(f"websocker disconncet by f{thread_id}")
+      print(f"Client disconnected: {thread_id}")
+    else:
+      print(f"Stale websocket disconnected, current connection kept: {thread_id}")
     
   async def send_personal_message(self,websokcet:WebSocket,message:str):
     websokcet.send_text(message)
@@ -129,3 +132,5 @@ class ConnectionManger:
     if thread_id in self.active_connection:
       websocket = self.active_connection[thread_id]
       await websocket.send_json(message)
+      
+manager = ConnectionManger()
