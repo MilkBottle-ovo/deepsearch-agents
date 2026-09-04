@@ -54,6 +54,7 @@ def list_sql_tables()->str:
         sql = 'show tables'
         cursor.execute(sql)
         tables = cursor.fetchall()
+        tables = [table[0] for table in tables]
         if not tables:
           return '没有表:没有可用的表'
         
@@ -89,6 +90,7 @@ def get_table_data(table_name:str)->str:
   try:
     with connect(**config)as conn:
         with conn.cursor() as cursor:
+          # 为了安全，移除表名中的特殊字符，并只取第一个单词作为表名
           safe_tabel_name = table_name.replace('`','').replace(';','').split()[0]
           sql = f'select * from {safe_tabel_name} limit 100'
           cursor.execute(sql)
@@ -135,7 +137,6 @@ def execute_sql_query(query:str)->str:
   try:
     with connect(**config) as conn:
       with conn.cursor() as cursor:
-        cursor.execute(query)
         
         description = cursor.description
         if not description:
@@ -158,6 +159,9 @@ if __name__ == '__main__':
   # except ValueError as e:
   #   print(e)
   # get_table_data.invoke({'table_name' : 'drugs'})
+  
+  # print(list_sql_tables.invoke({}))
+  # print(get_table_data.invoke('drugs; select * from inventory'))
   
   print(
     execute_sql_query.invoke(

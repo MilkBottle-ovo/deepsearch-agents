@@ -5,6 +5,8 @@ from pathlib import Path
 from deepagents import create_deep_agent
 from langgraph.checkpoint.memory import InMemorySaver
 
+from langchain.agents.middleware import wrap_tool_call
+
 from app.agent.llm import model
 from app.agent.prompts import main_agent_content
 from app.agent.subagents.database_query_agent import database_query_agent
@@ -22,12 +24,27 @@ from app.tools.markdown_tools import generate_markdown
 from app.tools.pdf_tools import convert_md_to_pdf
 from app.tools.upload_file_read_tool import read_file_content
 
+@wrap_tool_call
+async def tool_call(request,handler):
+  # print(f"run: {request.tool_call['name']} args: {request.tool_call['args']}")
+  # result = handler(request)
+  # print("handler funish")
+  if request.tool_call['name'] == 'task':
+    monitor.report_assistant(
+        request.tool_call['args']['subagent_type'],
+        request.tool_call['args']['description'],
+    )
+   
+  result = await handler(request)
+  return result
+
 main_agent = create_deep_agent(
     model=model,
     system_prompt=main_agent_content["system_prompt"],
     tools=[generate_markdown, convert_md_to_pdf, read_file_content],
     checkpointer=InMemorySaver(),
     subagents=[database_query_agent, network_search_agent, knowledge_base_agent],
+    middleware=[tool_call]
 )
 
 
@@ -83,30 +100,45 @@ async def run_deep_agent(task_query, session_id):
   }
   
   try:
-    async for chunk in main_agent.astream(
+    # async for chunk in main_agent.astream(
+    #   {'messages':[{
+    #     'role':'user',
+    #     'content': task_query + path_instruction
+    #   }]},
+    #   config=config,
+    #   stream_mode="messages",
+    # ):
+    #   for node_name,state in chunk.items():
+    #     if not state or 'messages' not in state:
+    #       continue
+        
+    #     messages = state['messages']
+        
+    #     if messages and isinstance(messages,list):
+    #       last_msg = messages[-1]
+    #       # print(last_msg)
+    #       if node_name == 'model':
+    #         if last_msg.tool_calls:
+    #           for tool_call in last_msg.tool_calls:
+    #             if tool_call['name'] == 'task':
+    #               monitor.report_assistant(tool_call['args']['subagent_type'],{'description':tool_call['args']['description']})
+    #         elif last_msg.content:
+    #           print(f'模型运行最终结果:f{last_msg.content[:100]}')
+    #           monitor.report_task_result(last_msg.content)
+    async for result in  main_agent.astream(
       {'messages':[{
         'role':'user',
         'content': task_query + path_instruction
       }]},
-      config=config
+      config=config,
+      #用于测试 可注释 stream_mode
+      stream_mode="messages",
     ):
-      for node_name,state in chunk.items():
-        if not state or 'messages' not in state:
-          continue
-        
-        messages = state['messages']
-        
-        if messages and isinstance(messages,list):
-          last_msg = messages[-1]
-          # print(last_msg)
-          if node_name == 'model':
-            if last_msg.tool_calls:
-              for tool_call in last_msg.tool_calls:
-                if tool_call['name'] == 'task':
-                  monitor.report_assistant(tool_call['args']['subagent_type'],{'description':tool_call['args']['description']})
-            elif last_msg.content:
-              print(f'模型运行最终结果:f{last_msg.content[:100]}')
-              monitor.report_task_result(last_msg.content)
+      message,metadata = result
+      if metadata['langgraph_node'] == 'model':
+          if message.content:
+            print(f'模型运行最终结果:f{message.content[:100]}')
+            monitor.report_task_result(f'data: {message.content} \n\n')
   except asyncio.CancelledError:
     monitor.report_task_cancelled()
   except Exception as e:

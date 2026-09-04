@@ -103,5 +103,7 @@ def create_ask_delete(chat_name,question)->str:
   
 
 if __name__ == '__main__':
+  assistant_list = get_assistant_list.invoke({})
+  print(assistant_list)
   result = create_ask_delete.invoke({'chat_name':'金融行业助手','question':'2026 年全球投资展望里提到了哪些主要趋势？'})
   print(result)

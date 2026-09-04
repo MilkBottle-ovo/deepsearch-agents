@@ -185,7 +185,7 @@ async def websocket_endpoint(websocket:WebSocket,thread_id:str):
         'type':'pong',
         'message':f'服务器收到消息{data}'
       },thread_id)
-      monitor._emit('okkkk','114514',{'kksk':123})
+
   except WebSocketDisconnect:
     manager.disconnct(websocket,thread_id)
     print(f'[Websocket] 客户端断开 ')
