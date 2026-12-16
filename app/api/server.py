@@ -117,6 +117,7 @@ async def update_files(files:List[UploadFile],thread_id:str):
 
 @app.post('/api/files')
 async def list_files(path:str):
+  print(path)
   abs_path = Path(path).resolve()
   output_abs = output_dir.resolve()
   

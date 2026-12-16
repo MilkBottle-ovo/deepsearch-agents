@@ -100,45 +100,47 @@ async def run_deep_agent(task_query, session_id):
   }
   
   try:
-    # async for chunk in main_agent.astream(
-    #   {'messages':[{
-    #     'role':'user',
-    #     'content': task_query + path_instruction
-    #   }]},
-    #   config=config,
-    #   stream_mode="messages",
-    # ):
-    #   for node_name,state in chunk.items():
-    #     if not state or 'messages' not in state:
-    #       continue
-        
-    #     messages = state['messages']
-        
-    #     if messages and isinstance(messages,list):
-    #       last_msg = messages[-1]
-    #       # print(last_msg)
-    #       if node_name == 'model':
-    #         if last_msg.tool_calls:
-    #           for tool_call in last_msg.tool_calls:
-    #             if tool_call['name'] == 'task':
-    #               monitor.report_assistant(tool_call['args']['subagent_type'],{'description':tool_call['args']['description']})
-    #         elif last_msg.content:
-    #           print(f'模型运行最终结果:f{last_msg.content[:100]}')
-    #           monitor.report_task_result(last_msg.content)
-    async for result in  main_agent.astream(
+    #非流模式
+    async for chunk in main_agent.astream(
       {'messages':[{
         'role':'user',
         'content': task_query + path_instruction
       }]},
       config=config,
-      #用于测试 可注释 stream_mode
-      stream_mode="messages",
     ):
-      message,metadata = result
-      if metadata['langgraph_node'] == 'model':
-          if message.content:
-            print(f'模型运行最终结果:f{message.content[:100]}')
-            monitor.report_task_result(f'data: {message.content} \n\n')
+      for node_name,state in chunk.items():
+        if not state or 'messages' not in state:
+          continue
+        
+        messages = state['messages']
+        
+        if messages and isinstance(messages,list):
+          last_msg = messages[-1]
+          # print(last_msg)
+          if node_name == 'model':
+            if last_msg.tool_calls:
+              for tool_call in last_msg.tool_calls:
+                if tool_call['name'] == 'task':
+                  monitor.report_assistant(tool_call['args']['subagent_type'],{'description':tool_call['args']['description']})
+            elif last_msg.content:
+              print(f'模型运行最终结果:f{last_msg.content[:100]}')
+              monitor.report_task_result(last_msg.content)
+              
+    #流模式
+    # async for result in  main_agent.astream(
+    #   {'messages':[{
+    #     'role':'user',
+    #     'content': task_query + path_instruction
+    #   }]},
+    #   config=config,
+    #   #用于测试 可注释 stream_mode
+    #   stream_mode="messages",
+    # ):
+    #   message,metadata = result
+    #   if metadata['langgraph_node'] == 'model':
+    #       if message.content:
+    #         print(f'模型运行最终结果:f{message.content[:100]}')
+    #         monitor.report_task_result(f'data: {message.content} \n\n')
   except asyncio.CancelledError:
     monitor.report_task_cancelled()
   except Exception as e:
